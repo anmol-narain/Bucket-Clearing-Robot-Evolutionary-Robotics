@@ -14,10 +14,10 @@ def _eval_worker(args):
 
 EVOLUTION_SEED = 10  # Change this to select a different evolution run.
 population_size = 20
-Generations = 25
+Generations = 200
 mu = 5                              # number of best individuals kept unchanged (elites)
 lambda_ = population_size - mu      # number of children made by crossover each generation
-episodes_per_eval = 2               # arena layouts each robot is tested on per generation
+episodes_per_eval = 3               # arena layouts each robot is tested on per generation
 
 with open("config.yaml") as f:
     config = yaml.safe_load(f)
@@ -46,7 +46,15 @@ with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
             [np.mean([ep["buckets_out"] for ep in r[1]]) for r in results],
             dtype=float,
         )
-
+        clear_rate = np.array(
+            [
+                np.mean([ep["buckets_out"] / ep["total_buckets"] for ep in r[1]])
+                for r in results
+            ],
+            dtype=float,
+        )
+        # All individuals share the same episode_seeds, so total buckets per episode is identical
+        avg_total_buckets = float(np.mean([ep["total_buckets"] for ep in results[0][1]]))
         # Store the best ANN seen so far
         best_idx = int(np.argmax(fitness))
         if fitness[best_idx] > best_fitness_ever:
@@ -69,8 +77,14 @@ with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
         )
 
         History.append([
-            generation, fitness.mean(), fitness[best_idx],
-            buckets_cleared.mean(), buckets_cleared[best_idx],
+            generation,
+            fitness.mean(),
+            fitness[best_idx],
+            buckets_cleared.mean(),
+            buckets_cleared[best_idx],
+            avg_total_buckets,
+            clear_rate.mean(),
+            clear_rate[best_idx],
         ])
 
         population = new_generation
@@ -88,8 +102,11 @@ plt.legend()
 plt.pause(0.01)
 # saving the history in a CSV file
 np.savetxt(
-    'fitness_history.csv', h, delimiter=",",
-    header="gen,avg,best,avg_buckets,top_scoring_buckets", comments="",
+    "fitness_history.csv",
+    h,
+    delimiter=",",
+    header="gen,avg,best,avg_buckets,top_scoring_buckets,avg_total_buckets,avg_clear_rate,top_clear_rate",
+    comments="",
 )
 
 # saving the best ANN model
