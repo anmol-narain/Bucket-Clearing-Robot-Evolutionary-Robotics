@@ -13,9 +13,9 @@ def _eval_worker(args):
     return evaluate_individual(individual, cfg, seeds)
 
 EVOLUTION_SEED = 10  # Change this to select a different evolution run.
-population_size = 20
-Generations = 200
-mu = 5                              # number of best individuals kept unchanged (elites)
+population_size = 40
+Generations = 70
+mu = 10                              # number of best individuals kept unchanged (elites)
 lambda_ = population_size - mu      # number of children made by crossover each generation
 episodes_per_eval = 3               # arena layouts each robot is tested on per generation
 
