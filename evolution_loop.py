@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import yaml
 import matplotlib.pyplot as plt
@@ -12,11 +14,12 @@ def _eval_worker(args):
     individual, cfg, seeds = args
     return evaluate_individual(individual, cfg, seeds)
 
-EVOLUTION_SEED = 10  # Change this to select a different evolution run.
-population_size = 40
-Generations = 70
-mu = 10                              # number of best individuals kept unchanged (elites)
-lambda_ = population_size - mu      # number of children made by crossover each generation
+EVOLUTION_SEED = 50 # Change this to select a different evolution run.
+population_size = 20
+Generations = 75
+mu_ratio = 0.50
+mu = max(2, round(population_size*mu_ratio))# number of best individuals kept unchanged (elites)
+lambda_ = population_size - mu   # number of children made by crossover each generation
 episodes_per_eval = 3               # arena layouts each robot is tested on per generation
 
 with open("config.yaml") as f:
@@ -33,6 +36,7 @@ best_fitness_ever = -np.inf
 
 plt.ion()
 
+start_time = time.perf_counter()
 with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
     for generation in range(Generations):
         # Same seeds for every individual this generation, so the comparison is fair
@@ -90,6 +94,10 @@ with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
         population = new_generation
 
 # Endloop
+elapsed = time.perf_counter() - start_time
+mins, secs = divmod(elapsed,60)
+hours, mins = divmod(mins, 60)
+print(f"Total evolution time : {int(hours):02d}h {int(mins):02d}m {secs:05.2f}s ({elapsed:.2f}s)")
 # Plotting
 h = np.array(History)
 plt.clf()
