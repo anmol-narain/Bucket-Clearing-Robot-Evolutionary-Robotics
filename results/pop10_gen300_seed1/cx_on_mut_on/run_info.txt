@@ -1,0 +1,12 @@
+variant: cx_on_mut_on
+crossover: True
+mutation: True
+population: 10
+generations: 300
+mu: 2
+lambda: 8
+seed: 1
+episodes_per_eval: 3
+best_fitness_ever: 4.8646
+gen_of_best_ever: 215
+runtime_min: 66.6
