@@ -6,7 +6,7 @@ import numpy as np
 import yaml
 
 from ann import ANN
-from test_arena2 import BucketArena, PygameRenderer, RobotSensors
+from test_arena import BucketArena, PygameRenderer, RobotSensors
 
 
 def main():
@@ -15,7 +15,7 @@ def main():
         config = yaml.safe_load(config_file)
 
     controller = ANN(max_wheel_speed=config["robot"]["v_max"])
-    controller.weights = np.load(root / "best_ann_model.npy")
+    controller.weights = np.load(root / "bestmodels/best_ann_model_best_20.npy")
 
     arena = BucketArena(config, seed=None, robot_pose=None)
     sensors = RobotSensors(arena)

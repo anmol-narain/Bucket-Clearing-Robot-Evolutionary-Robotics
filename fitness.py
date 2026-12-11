@@ -1,5 +1,5 @@
 import numpy as np
-from test_arena2 import BucketArena, RobotSensors
+from test_arena import BucketArena, RobotSensors
 
 
 def _dist_to_nearest_gap(pos, gap_centers: list[np.ndarray]) -> float:

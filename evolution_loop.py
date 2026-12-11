@@ -14,16 +14,17 @@ def _eval_worker(args):
     individual, cfg, seeds = args
     return evaluate_individual(individual, cfg, seeds)
 
-EVOLUTION_SEED = 10 # Change this to select a different evolution run.
-population_size = 40
-Generations = 300
-mu_ratio = 0.25
-mu = max(2, round(population_size*mu_ratio))# number of best individuals kept unchanged (elites)
-lambda_ = population_size - mu   # number of children made by crossover each generation
-episodes_per_eval = 3               # arena layouts each robot is tested on per generation
-
 with open("config.yaml") as f:
     config = yaml.safe_load(f)
+
+evolution_config = config["evolution"]
+EVOLUTION_SEED = evolution_config["seed"]
+population_size = evolution_config["population_size"]
+Generations = evolution_config["generations"]
+mu_ratio = evolution_config["mu_ratio"]
+mu = max(2, round(population_size * mu_ratio))  # Number of elites kept unchanged
+lambda_ = population_size - mu  # Number of children made by crossover each generation
+episodes_per_eval = 3  # Arena layouts each robot is tested on per generation
 
 # ANN initialization, parent selection, and mutation use NumPy's global RNG.
 np.random.seed(EVOLUTION_SEED)

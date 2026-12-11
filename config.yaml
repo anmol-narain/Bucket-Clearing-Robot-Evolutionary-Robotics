@@ -1,4 +1,10 @@
 # config.yaml
+evolution:
+  seed: 10                    # Change this to select a different evolution run
+  population_size: 40
+  generations: 300
+  mu_ratio: 0.25
+
 arena:
   width: 2.0                  # Default 2.0 m x 2.0 m
   height: 2.0
