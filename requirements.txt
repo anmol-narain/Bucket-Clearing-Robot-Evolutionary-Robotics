@@ -1,0 +1,5 @@
+Box2D==2.3.10
+matplotlib==3.10.8
+numpy==1.26.4
+pygame==2.6.1
+PyYAML==6.0.2
