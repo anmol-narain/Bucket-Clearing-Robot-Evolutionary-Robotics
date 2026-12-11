@@ -1,3 +1,5 @@
+import time
+
 import numpy as np
 import yaml
 import matplotlib.pyplot as plt
@@ -12,15 +14,17 @@ def _eval_worker(args):
     individual, cfg, seeds = args
     return evaluate_individual(individual, cfg, seeds)
 
-EVOLUTION_SEED = 10  # Change this to select a different evolution run.
-population_size = 20
-Generations = 25
-mu = 5                              # number of best individuals kept unchanged (elites)
-lambda_ = population_size - mu      # number of children made by crossover each generation
-episodes_per_eval = 2               # arena layouts each robot is tested on per generation
-
 with open("config.yaml") as f:
     config = yaml.safe_load(f)
+
+evolution_config = config["evolution"]
+EVOLUTION_SEED = evolution_config["seed"]
+population_size = evolution_config["population_size"]
+Generations = evolution_config["generations"]
+mu_ratio = evolution_config["mu_ratio"]
+mu = max(2, round(population_size * mu_ratio))  # Number of elites kept unchanged
+lambda_ = population_size - mu  # Number of children made by crossover each generation
+episodes_per_eval = 3  # Arena layouts each robot is tested on per generation
 
 # ANN initialization, parent selection, and mutation use NumPy's global RNG.
 np.random.seed(EVOLUTION_SEED)
@@ -33,6 +37,7 @@ best_fitness_ever = -np.inf
 
 plt.ion()
 
+start_time = time.perf_counter()
 with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
     for generation in range(Generations):
         # Same seeds for every individual this generation, so the comparison is fair
@@ -46,7 +51,15 @@ with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
             [np.mean([ep["buckets_out"] for ep in r[1]]) for r in results],
             dtype=float,
         )
-
+        clear_rate = np.array(
+            [
+                np.mean([ep["buckets_out"] / ep["total_buckets"] for ep in r[1]])
+                for r in results
+            ],
+            dtype=float,
+        )
+        # All individuals share the same episode_seeds, so total buckets per episode is identical
+        avg_total_buckets = float(np.mean([ep["total_buckets"] for ep in results[0][1]]))
         # Store the best ANN seen so far
         best_idx = int(np.argmax(fitness))
         if fitness[best_idx] > best_fitness_ever:
@@ -69,13 +82,23 @@ with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
         )
 
         History.append([
-            generation, fitness.mean(), fitness[best_idx],
-            buckets_cleared.mean(), buckets_cleared[best_idx],
+            generation,
+            fitness.mean(),
+            fitness[best_idx],
+            buckets_cleared.mean(),
+            buckets_cleared[best_idx],
+            avg_total_buckets,
+            clear_rate.mean(),
+            clear_rate[best_idx],
         ])
 
         population = new_generation
 
 # Endloop
+elapsed = time.perf_counter() - start_time
+mins, secs = divmod(elapsed,60)
+hours, mins = divmod(mins, 60)
+print(f"Total evolution time : {int(hours):02d}h {int(mins):02d}m {secs:05.2f}s ({elapsed:.2f}s)")
 # Plotting
 h = np.array(History)
 plt.clf()
@@ -88,8 +111,11 @@ plt.legend()
 plt.pause(0.01)
 # saving the history in a CSV file
 np.savetxt(
-    'fitness_history.csv', h, delimiter=",",
-    header="gen,avg,best,avg_buckets,top_scoring_buckets", comments="",
+    "fitness_history.csv",
+    h,
+    delimiter=",",
+    header="gen,avg,best,avg_buckets,top_scoring_buckets,avg_total_buckets,avg_clear_rate,top_clear_rate",
+    comments="",
 )
 
 # saving the best ANN model

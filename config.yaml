@@ -1,10 +1,16 @@
 # config.yaml
+evolution:
+  seed: 10                    # Change this to select a different evolution run
+  population_size: 40
+  generations: 300
+  mu_ratio: 0.25
+
 arena:
   width: 2.0                  # Default 2.0 m x 2.0 m
   height: 2.0
   gap_width: 0.30             # Default 0.30 m wide, one centered on each of the 4 sides
   wall_thickness: 0.05        # Outer wall thickness (m)
-  light_pos: [0.0, 2.0]       # Top-left corner (x=0, y=2.0 in Box2D coordinates)
+  light_pos: [0.08, 1.92]     # Inside the top-left corner so outer walls don't block the light
   t_wall:
     bar_length: 0.80          # Horizontal top bar of T-wall (m)
     stem_length: 0.50         # Vertical stem of T-wall (m)
@@ -35,5 +41,5 @@ sensors:
 
 simulation:
   dt: 0.02                    # 50 Hz physics timestep (fast and stable)
-  max_time: 30.0              # Fixed 60 s episode limit
+  max_time: 60.0              # Fixed 60 s episode limit
   ppm: 300                    # Pixels per meter (for Pygame rendering: 2m = 600px)
