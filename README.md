@@ -1,3 +1,4 @@
+
 # Bucket-Clearing Robot
 
 This project evolves a neural network that drives a simulated robot to push buckets through gaps in the arena walls. By default, each episode starts with 3–7 randomly placed buckets and runs for up to 60 seconds.
@@ -29,8 +30,58 @@ Both commands read arena settings from `config.yaml`.
 
 ## Fitness
 
+The fitness of an individual in a single evaluation episode is computed as follows:
+
 ```text
 fitness = 5 * (n / N) + 0.3 * (s / T) + 0.3 * a + p - w / T - i / T - outside_penalty
 ```
 
-Here, `n / N` is the fraction of buckets cleared, `a` is the normalized closest approach to a bucket, and `p` is the mean normalized progress of all buckets toward their nearest exit, with full credit for cleared buckets. The terms `s`, `w`, and `i` are seconds spent moving a bucket, touching a wall, and idling, respectively. `T` is the episode time limit. If the robot exits, the penalty is `2 + 3 * (o / T)`, where `o` is time spent outside. Otherwise, the penalty is zero.
+| Variable | Meaning |
+| --- | --- |
+| `n` | Number of buckets pushed outside the arena |
+| `N` | Total number of buckets initially spawned in the arena |
+| `s` | Seconds the robot spends actively moving a bucket |
+| `a` | Fraction of the initial gap to the nearest bucket that the robot closes at its closest approach, clipped to [0, 1] |
+| `p` | Mean normalized progress of all initially spawned buckets toward their nearest exit gaps, in [0, 1] |
+| `w` | Seconds the robot spends touching a wall |
+| `i` | Seconds when both the robot's linear speed and the speed at its rim from turning are below 0.02 m/s |
+| `o` | Seconds the robot spends outside the arena |
+| `T` | Episode time limit (60 seconds by default) |
+
+Dividing by `N` normalizes the bucket-clearing reward across arenas with different bucket counts. If no buckets are spawned, the bucket-clearing reward is zero.
+
+### Bucket progress
+
+The bucket-progress term rewards partial completion of the task. For each bucket, let `d_initial` and `d_final` denote its initial and final distances to the nearest exit-gap center, respectively.
+
+```text
+progress = 1
+    if the bucket was cleared
+
+progress = clip((d_initial - d_final) / d_initial, 0, 1)
+    otherwise, if d_initial > 1e-6
+
+progress = 0
+    otherwise
+```
+
+The term `p` is the mean of these scores over all initially spawned buckets (zero if there are none).
+
+The approach reward is computed once per episode based on the closest approach, preventing repeated approaches from accumulating additional reward.
+
+### Penalties
+
+The outside penalty is computed as follows:
+
+```text
+outside_penalty = 2 + 3 * (o / T) if the robot exits
+outside_penalty = 0               otherwise
+```
+
+Wall contact and inactivity are penalized proportionally to their duration. A full episode spent idle incurs a 1-point penalty.
+
+### Fitness bounds and aggregation
+
+The theoretical upper bound of the episode fitness is `5 + 0.3 + 0.3 + 1 = 6.6`, assuming all reward terms reach their maximum and no penalties are incurred.
+
+An individual is evaluated across multiple seeded arena scenarios. The episode fitness scores are aggregated using the mean by default; median and minimum aggregation are also supported.
